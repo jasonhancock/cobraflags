@@ -32,8 +32,11 @@ type Config struct {
 	flags.FlagSet
 }
 
+// DefaultPort is the port the db-port flag defaults to unless WithDefaultPort is given.
+const DefaultPort = 5432
+
 func NewConfig(flagSet *pflag.FlagSet, opts ...Option) *Config {
-	var o options
+	o := options{port: DefaultPort}
 	var c Config
 
 	for _, opt := range opts {
@@ -80,7 +83,7 @@ func NewConfig(flagSet *pflag.FlagSet, opts ...Option) *Config {
 			o.flagName("db-port"),
 			"Database port.",
 			flags.Env(o.envName("DB_PORT")),
-			flags.Default(5432),
+			flags.Default(o.port),
 			flags.Required(),
 		),
 
@@ -213,6 +216,7 @@ func (cfg *Config) Connect() (*sqlx.DB, error) {
 
 type options struct {
 	prefix string
+	port   int
 }
 
 func (o options) flagName(name string) string {
@@ -239,5 +243,14 @@ type Option func(*options)
 func WithPrefix(prefix string) Option {
 	return func(o *options) {
 		o.prefix = prefix
+	}
+}
+
+// WithDefaultPort sets the default value of the db-port flag. Useful for
+// PostgreSQL-compatible databases that listen elsewhere, such as YugabyteDB's YSQL
+// (5433). The flag and its environment variable still override it.
+func WithDefaultPort(port int) Option {
+	return func(o *options) {
+		o.port = port
 	}
 }
